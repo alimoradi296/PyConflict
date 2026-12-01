@@ -2,7 +2,7 @@
 
 This file records changes confirmed in the repository and release index.
 
-## [2.1.0] - Unreleased
+## [2.1.0] - 2026-12-01
 
 ### Added
 - `check-add` uses a full resolver dry-run via `uv pip install --dry-run` (preferred) or `pip install --dry-run --report`.
@@ -17,6 +17,9 @@ This file records changes confirmed in the repository and release index.
 
 ### Fixed
 - `uv` dry-run plan parsing reads install lines from stderr (uv writes plans there).
+
+### Verification
+- Unit tests, MCP tests, resolver dry-run integration test, and CI lint passed on the 2.1.0 release branch before merge.
 
 ## [2.0.0] - 2026-11-23
 
