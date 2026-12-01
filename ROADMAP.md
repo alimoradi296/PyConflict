@@ -127,7 +127,7 @@ copy-paste rule. Demo takes under 30 seconds.
 - [ ] First comment: before/after terminal output + one install command
 - [ ] Post to r/Python and agent communities
 - [ ] Submit to Python Weekly / similar lists if accepted
-- [ ] Pin an Issues template: "Did the check match uv/pip dry-run?"
+- [x] Pin an Issues template: "Did the check match uv/pip dry-run?" (`.github/ISSUE_TEMPLATE/resolver-mismatch.yml`)
 
 **Success signals (honest, not vanity):**
 
@@ -167,9 +167,9 @@ A green CI run alone is not a release.
 
 | # | Question | Owner | Deadline |
 |---|---|---|---|
-| D1 | Require `uv` or keep pip-only fallback forever? | Tech | Before Phase 0 merge |
-| D2 | MCP lives in main package or stays `pyconflict-mcp`? | Tech | Before Phase 1 |
-| D3 | Keep Python 3.8 if resolver wrapping needs newer tooling? | Tech | Before Phase 0 merge |
+| D1 | Require `uv` or keep pip-only fallback forever? | Tech | **Decided:** prefer `uv`, keep pip fallback |
+| D2 | MCP lives in main package or stays `pyconflict-mcp`? | Tech | **Decided:** separate `pyconflict-mcp` (source / future PyPI) |
+| D3 | Keep Python 3.8 if resolver wrapping needs newer tooling? | Tech | **Decided:** keep 3.8; resolver is subprocess-only |
 | D4 | Public launch date after soft validation? | You | End of Phase 2 |
 
 ---

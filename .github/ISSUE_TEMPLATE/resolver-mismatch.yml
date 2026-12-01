@@ -1,0 +1,51 @@
+name: Check-add vs uv/pip dry-run mismatch
+description: Report when PyConflict disagrees with a real resolver dry-run
+title: "[parity] check-add disagrees with dry-run"
+labels: ["bug", "parity"]
+body:
+  - type: markdown
+    value: |
+      PyConflict should match `uv pip install --dry-run` (or `pip install --dry-run --report`) for the same requirement in the same venv. Help us reproduce.
+  - type: textarea
+    id: requirement
+    attributes:
+      label: Requirement checked
+      description: Exact `pyconflict check-add` argument (e.g. `django==4.2`)
+    validations:
+      required: true
+  - type: input
+    id: pyconflict_version
+    attributes:
+      label: PyConflict version
+      placeholder: pyconflict 2.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: resolver
+    attributes:
+      label: Resolver PyConflict used (from JSON or output)
+      options:
+        - uv
+        - pip
+        - unknown
+  - type: textarea
+    id: pyconflict_output
+    attributes:
+      label: PyConflict output (`--json` preferred)
+    validations:
+      required: true
+  - type: textarea
+    id: resolver_output
+    attributes:
+      label: Matching uv/pip dry-run command and output
+      description: Paste the exact command and stdout/stderr
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Python version, OS, whether uv is installed
+      placeholder: Python 3.12, Linux, uv 0.6.x
+    validations:
+      required: false

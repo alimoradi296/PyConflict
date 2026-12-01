@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: PyPI package
+    url: https://pypi.org/project/pyconflict/
+    about: Install with pip install pyconflict
+  - name: Agent demo
+    url: https://github.com/alimoradi296/PyConflict/tree/main/examples/agent-gate-demo
+    about: Run the install gate demo locally
