@@ -1,71 +1,181 @@
 # PyConflict roadmap
 
-## Current release status
+**Goal:** Make PyConflict useful enough that Python developers and AI coding
+agents keep it in their workflow. GitHub stars and PyPI downloads follow that
+usefulness. They are not the primary target.
 
-Version 2.0.0 was published to PyPI on 2026-11-23. The current
-CLI checks direct package dependencies, evaluates PEP 508 markers, audits installed
-requirements, checks batches of package candidates, and filters stable versions by
-Python compatibility. The repository also contains Cursor guidance, an MCP server,
-a VS Code extension source package, and an opt-in Redis team baseline.
+**Product destination:** A trusted safety gate before install — same answer as
+a real resolver (`uv` preferred, `pip` fallback), with agent-friendly JSON and
+a clear human explanation.
 
-## Current limits
+**Current phase:** Fix the core promise (PMF sprint). Do not add surface area
+until the check is trustworthy.
 
-- `check-add` checks direct dependencies only. It does not resolve transitive dependency graphs.
-- Optional extras are not included in `check-add`.
-- `batch-check` accepts package names and exact `==` pins; it rejects ranges, extras, and markers.
-- Private package indexes are not supported.
-- The MCP server passed a real stdio handshake and tool-discovery check; this check now runs in CI.
-- The Redis adapter passed a real-service round trip, TTL, workspace-isolation, and clear check;
-  CI starts a Redis service for the same acceptance test.
-- The VS Code extension was installed in an isolated profile and activated in an Extension
-  Development Host against a clean workspace containing `requirements.txt`.
-- The Cursor rules were copied into a clean sample project and its PyConflict CLI command was
-  verified. Cursor IDE rule loading could not be checked because this host has no Cursor IDE.
-- Accuracy has not been measured. PyConflict does not publish a confidence score.
+**Named anchor:** Hypothesis — AI coding agents (Cursor, Claude Code, Copilot)
+install packages without a dry-run gate. Not yet validated with named users.
 
-## Next work
+---
 
-### 1. Complete integration acceptance
+## Honest starting point (2026-11-28)
 
-- [x] Add an MCP stdio client/server test to CI and verify local startup and tool discovery.
-- [x] Exercise the Redis adapter against a disposable Redis service locally and in CI.
-- [x] Install and activate the VS Code extension in an Extension Development Host.
-- [x] Follow the Cursor setup steps in a clean sample project; verify Cursor IDE rule loading on a
-  host with Cursor installed.
+| Signal | Status |
+|---|---|
+| PyPI release | 2.0.0 published |
+| Core check | Resolver dry-run (`uv`/`pip`) wired for `check-add` (Phase 0 landed locally) |
+| GitHub stars | ~2 |
+| PyPI downloads | ~100+/month (mostly self / CI) |
+| Competing tools | `uv pip install --dry-run`, `pip install --dry-run --report` already resolve fully |
 
-### 2. Resolve transitive dependencies
+Marketing a shallow checker against those tools will not create lasting stars
+or downloads. Fix the product first.
 
-Implement a bounded dependency graph walk before restoring any `--deep` option. The
-implementation should define marker evaluation, cycle handling, version constraints,
-depth or node limits, and useful `required_by` paths. It must not install or modify
-packages. Add deterministic fixtures for conflicts, compatible paths, cycles, and
-incomplete metadata.
+### What we are NOT building (this phase)
 
-### 3. Add optional extras support
+| Item | Why excluded | Bring back when |
+|---|---|---|
+| Custom transitive solver | `uv`/`pip` already solve this better | Never as a full reimplementation |
+| Redis team baseline polish | No users asked; distracts from core | Named team wants shared baselines |
+| VS Code extension polish | Distribution without a trusted core | Core resolve ships and agents stick |
+| Private indexes | Credential design + niche demand | A user needs it for adoption |
+| Fantasy TAM / enterprise savings copy | Damages trust on HN and Reddit | Never |
 
-Parse requested extras and include only requirements guarded by those extras and the
-current environment. Keep the default check limited to the base package. Add tests for
-multiple extras, markers, and unknown extras before documenting support.
+Older multi-version fantasy plans: [ROADMAP-ARCHIVE.md](ROADMAP-ARCHIVE.md),
+[REAL-ROADMAP.md](REAL-ROADMAP.md). Those are not current status.
 
-### 4. Consider private indexes
+---
 
-Design index configuration and credential handling before implementation. Never put
-credentials in command output, cache keys, logs, or checked-in configuration examples.
+## Phase 0 — Make the promise true (Week 1)
 
-## Release gate
+**Outcome:** `pyconflict check-add` matches a real dry-run resolve. Never say
+"safe" unless a full resolve says so.
 
-For future releases, update the changelog, verify the package metadata and
-wheel, run the full CI suite, test the documented installation flow, and confirm the
-release version is available from the intended package index. A merge or successful
-CI run alone does not indicate publication. The core build uses setuptools `<77`
-because Python 3.8-compatible setuptools rejects the SPDX string form introduced in
-version 77. This bounds the backend to a version that accepts the current MIT license
-metadata without emitting the new deprecation warning. The MCP package uses SPDX
-metadata and setuptools 77+ because it requires Python 3.11+. Python 3.8 execution
-was confirmed in CI. The tag-triggered OIDC publishing job passed for `v2.0.0`; PyPI
-reports the release and a clean virtual environment installed it from the index.
+**Severity:** Sev1 — false "safe" destroys trust for agents.
+**Business value:** 10 — without this, launch is wasted.
+**Priority:** P0
 
-## Historical planning
+### Work
 
-The earlier ten-version strategy is preserved in [ROADMAP-ARCHIVE.md](ROADMAP-ARCHIVE.md).
-Its estimates and feature claims are proposals, not current project status.
+- [x] Prefer `uv pip install --dry-run` when `uv` is available
+- [x] Fall back to `pip install --dry-run --report -` when `uv` is missing
+- [x] Parse the plan: would install / would uninstall / resolution failed
+- [x] Keep exit codes stable: `0` safe, `1` conflict, `2+` errors
+- [x] Freeze a small JSON schema for agents (`status`, `package`, `plan`,
+      `conflicts`, `suggestions`, `resolver`) — see `docs/check-add-response.schema.json`
+- [x] Unit tests with recorded resolver fixtures (no network in unit tests)
+- [x] One integration test against a real throwaway venv
+- [x] Rewrite README: "wrapper around uv/pip resolve, not a new solver"
+- [x] Remove or demote claims about accuracy that you have not measured
+
+**Done when:** A conflict that `uv --dry-run` catches also fails
+`pyconflict check-add`, and a safe add matches.
+
+**Next after Phase 0:** Phase 1 (agent path). Do not start Phase 2–3 early.
+
+---
+
+## Phase 1 — One agent workflow that sticks (Week 2)
+
+**Outcome:** An AI agent can check before install with one MCP tool and one
+copy-paste rule. Demo takes under 30 seconds.
+
+**Severity:** Sev2 — this is the adoption path.
+**Business value:** 9 — agents are the sharp wedge.
+**Priority:** P0 after Phase 0
+
+### Work
+
+- [x] MCP tool: `check_before_install` (name + optional version pin)
+- [x] Cursor rule: never run `pip`/`uv` install until PyConflict returns safe
+- [x] Claude Code skill or snippet with the same rule (`claude-integration/CLAUDE.md.snippet`)
+- [x] Demo repo: broken env + prompt (`examples/agent-gate-demo/`)
+- [x] 20-second terminal script (`examples/agent-gate-demo/run-demo.sh`; record locally for README GIF)
+
+**Done when:** A stranger can follow README steps and reproduce the demo.
+
+---
+
+## Phase 2 — Soft validation (Week 3)
+
+**Outcome:** Real people try it. You learn what confuses them. Fix within 24h.
+
+**Severity:** Sev2
+**Business value:** 8 — without quotes and friction data, public launch is guesswork.
+**Priority:** P1
+
+### Work
+
+- [ ] Share with 10 people in Cursor / Claude Code communities
+- [ ] Track: install success, first useful check, drop-off reason
+- [ ] Collect 3 short quotes for the launch post
+- [ ] Fix the top two friction bugs before public launch
+
+**Done when:** At least 5 outsiders ran a real check, and the top friction is fixed.
+
+---
+
+## Phase 3 — Public launch (Week 4)
+
+**Outcome:** One clear public story. Stars and first organic downloads.
+
+**Severity:** Sev3
+**Business value:** 7 — distribution after product is true.
+**Priority:** P1
+
+### Launch assets
+
+- [ ] Show HN title: pain first — e.g. "Stop AI coding agents from breaking your Python env"
+- [ ] First comment: before/after terminal output + one install command
+- [ ] Post to r/Python and agent communities
+- [ ] Submit to Python Weekly / similar lists if accepted
+- [ ] Pin an Issues template: "Did the check match uv/pip dry-run?"
+
+**Success signals (honest, not vanity):**
+
+| Window | Useful signal | Weak signal |
+|---|---|---|
+| Launch week | 50+ stars *and* outsiders filing issues / asking questions | Stars with zero issues |
+| Month 1 | Repeat PyPI downloads outside your CI | One spike, then flat |
+| Month 2 | Someone copies the Cursor rule or MCP into a real project | Only README clones |
+
+---
+
+## Phase 4 — Habit and retention (after launch)
+
+Only start this after Phase 0–3 evidence.
+
+- [ ] Optional CI snippet: gate PRs that change requirements
+- [ ] Extras support if users ask (map to resolver extras)
+- [ ] Private index design if a named user needs it
+- [ ] Benchmark table: PyConflict vs raw `uv`/`pip` dry-run on N known cases
+- [ ] Park VS Code / Redis work unless a user demand shows up
+
+---
+
+## Release gate (every version)
+
+1. Changelog updated with facts only
+2. Full CI green
+3. Documented install path tested in a clean venv
+4. Core check compared against `uv` or `pip` dry-run on fixture cases
+5. Publish only from the intended tag / OIDC flow
+
+A green CI run alone is not a release.
+
+---
+
+## Open decisions
+
+| # | Question | Owner | Deadline |
+|---|---|---|---|
+| D1 | Require `uv` or keep pip-only fallback forever? | Tech | Before Phase 0 merge |
+| D2 | MCP lives in main package or stays `pyconflict-mcp`? | Tech | Before Phase 1 |
+| D3 | Keep Python 3.8 if resolver wrapping needs newer tooling? | Tech | Before Phase 0 merge |
+| D4 | Public launch date after soft validation? | You | End of Phase 2 |
+
+---
+
+## What is next (do this now)
+
+**Start Phase 2:** soft validation with 10 Cursor/Claude users; track install → first check → drop-off.
+
+**Release 2.1.0** when CI is green: tag, run release gate in ROADMAP, publish to PyPI.

@@ -87,7 +87,8 @@ def test_check_add_json_does_not_emit_uncalibrated_confidence():
         package=Package(name="demo", version=Version("1.0"), dependencies=[]),
         conflicts=[],
         suggestions=[],
-        caveats=["Only direct dependencies checked (not transitive)"],
+        caveats=[],
+        resolver="uv",
     )
 
     payload = json.loads(JSONFormatter.format_check_add(response))

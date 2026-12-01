@@ -35,14 +35,21 @@ class HumanFormatter:
             lines.append(
                 f"[red]✗[/red] Cannot add {response.package.name}=={response.package.version}"
             )
-            lines.append("")
-            lines.append("[bold]Conflicts detected:[/bold]")
+            if response.resolution_error:
+                lines.append("")
+                lines.append("[bold]Resolution failed:[/bold]")
+                for line in response.resolution_error.splitlines():
+                    if line.strip():
+                        lines.append(f"  [red]•[/red] {line.strip()}")
 
-            for conflict in response.conflicts:
-                lines.append(f"  [red]•[/red] {conflict.dependency_name}")
-                lines.append(f"    Required: {conflict.required_constraint}")
-                if conflict.installed_version:
-                    lines.append(f"    Installed: {conflict.installed_version}")
+            if response.conflicts:
+                lines.append("")
+                lines.append("[bold]Conflicts detected:[/bold]")
+                for conflict in response.conflicts:
+                    lines.append(f"  [red]•[/red] {conflict.dependency_name}")
+                    lines.append(f"    Required: {conflict.required_constraint}")
+                    if conflict.installed_version:
+                        lines.append(f"    Installed: {conflict.installed_version}")
 
             if response.suggestions:
                 lines.append("")
@@ -50,11 +57,21 @@ class HumanFormatter:
                 for suggestion in response.suggestions:
                     lines.append(f"  [yellow]→[/yellow] {suggestion}")
 
+        if response.plan.install and response.safe_to_add:
+            lines.append("")
+            lines.append("[bold]Would install:[/bold]")
+            for change in response.plan.install:
+                lines.append(f"  [green]+[/green] {change.name}=={change.version}")
+
         if response.caveats:
             lines.append("")
             lines.append("[dim]Caveats:[/dim]")
             for caveat in response.caveats:
                 lines.append(f"  [dim]ℹ {caveat}[/dim]")
+
+        if response.resolver:
+            lines.append("")
+            lines.append(f"[dim]Resolver: {response.resolver}[/dim]")
 
         # Use Rich to render with colors
         output = "\n".join(lines)
@@ -97,6 +114,17 @@ class JSONFormatter:
                 "name": response.package.name,
                 "version": str(response.package.version),
             },
+            "resolver": response.resolver,
+            "plan": {
+                "install": [
+                    {"name": c.name, "version": c.version, "action": c.action}
+                    for c in response.plan.install
+                ],
+                "uninstall": [
+                    {"name": c.name, "version": c.version, "action": c.action}
+                    for c in response.plan.uninstall
+                ],
+            },
             "conflicts": [
                 {
                     "dependency": c.dependency_name,
@@ -110,6 +138,8 @@ class JSONFormatter:
             "suggestions": response.suggestions,
             "caveats": response.caveats,
         }
+        if response.resolution_error:
+            data["resolution_error"] = response.resolution_error
 
         return json.dumps(data, indent=2)
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pyconflict-mcp"
-version = "2.0.0"
+version = "2.1.0"
 description = "MCP Server for PyConflict - AI Tool Integration"
 authors = [{name = "PyConflict Team"}]
 readme = "README.md"

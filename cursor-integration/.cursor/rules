@@ -12,10 +12,12 @@ pyconflict check-add <package-name> --json
 ```
 
 **Step 2**: Analyze the result
-- If `exit_code == 0`: Package is safe to add
-- If `exit_code == 1`: Conflicts detected - DO NOT add
+- If `exit_code == 0` or JSON `status` is `safe`: resolver dry-run succeeded — OK to add
+- If `exit_code == 1` or `status` is `conflict`: show `resolution_error` and `plan` — DO NOT run pip/uv install
 - If `exit_code == 2`: Package not found
 - If `exit_code >= 4`: Error occurred
+
+**Never** run `pip install` / `uv pip install` until Step 2 passes. MCP tool: `check_before_install`.
 
 **Step 3**: Only proceed if safe
 - If safe: Add package to requirements.txt or pyproject.toml
@@ -99,9 +101,8 @@ Cursor: "Unable to check tensorflow - PyPI connection error. Proceed with cautio
 
 ### Best Practices
 
-1. **Always show confidence level**
-   - PyConflict returns a confidence score (0-1)
-   - If confidence < 0.8, warn user: "Confidence: 70% - some dependencies not verified"
+1. **Show resolver output**
+   - Include `resolver` (`uv` or `pip`) and the `plan` (install/uninstall) from JSON
 
 2. **Display caveats**
    - PyConflict includes caveats (e.g., "Platform markers not checked")
@@ -249,8 +250,8 @@ pip install pyconflict>=2.0.0
 **Issue**: Slow performance
 **Solution**: PyConflict caches aggressively. First run is slow (~10s), subsequent runs are fast (<2s).
 
-**Issue**: False positives
-**Solution**: PyConflict v2.0 checks direct dependencies only. Some warnings may be platform-specific. Check the `caveats` field.
+**Issue**: Result differs from your expectation
+**Solution**: Compare `pyconflict check-add` with `uv pip install --dry-run` on the same requirement. File an issue if they disagree.
 
 ---
 

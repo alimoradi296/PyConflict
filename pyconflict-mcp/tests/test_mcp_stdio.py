@@ -22,6 +22,7 @@ async def test_stdio_server_handshake_and_tool_discovery():
 
     assert {tool.name for tool in result.tools} == {
         "check_package",
+        "check_before_install",
         "get_stable_version",
         "check_environment",
         "batch_check",

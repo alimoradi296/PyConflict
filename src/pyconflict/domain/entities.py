@@ -120,3 +120,37 @@ class InstalledDistribution:
     name: str
     version: Version
     requirements: List[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class PlanChange:
+    """A single package change from a resolver dry-run plan."""
+
+    name: str
+    version: str
+    action: str  # "install" or "uninstall"
+
+
+@dataclass(frozen=True)
+class InstallPlan:
+    """Resolver dry-run install and uninstall steps."""
+
+    install: List[PlanChange] = field(default_factory=list)
+    uninstall: List[PlanChange] = field(default_factory=list)
+
+    def resolved_version(self, package_name: str) -> Optional[Version]:
+        needle = package_name.lower().replace("_", "-")
+        for change in self.install:
+            if change.name.lower().replace("_", "-") == needle:
+                return Version(change.version)
+        return None
+
+
+@dataclass(frozen=True)
+class DryRunInstallResult:
+    """Outcome of simulating ``pip``/``uv`` install without applying changes."""
+
+    success: bool
+    resolver: str
+    message: str
+    plan: InstallPlan

@@ -45,4 +45,6 @@ python -m pytest pyconflict-mcp/tests -q
 
 The tests check tool discovery, tool dispatch, and CLI result mapping without making PyPI requests.
 
-The MCP server exposes package checking, stable-version lookup, environment checking, and batch checking. It does not expose the optional Redis team baseline command.
+The MCP server exposes `check_before_install` (recommended gate before any install), `check_package`, stable-version lookup, environment checking, and batch checking. It does not expose the optional Redis team baseline command.
+
+Add the dependency rules from `claude-integration/CLAUDE.md.snippet` in the repository to your project `CLAUDE.md`.

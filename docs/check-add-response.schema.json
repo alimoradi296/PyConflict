@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pyconflict.dev/schemas/check-add-response.json",
+  "title": "PyConflict check-add JSON response",
+  "type": "object",
+  "required": ["status", "exit_code", "package", "resolver", "plan"],
+  "properties": {
+    "status": { "enum": ["safe", "conflict"] },
+    "exit_code": { "type": "integer" },
+    "package": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" }
+      }
+    },
+    "resolver": { "enum": ["uv", "pip"] },
+    "plan": {
+      "type": "object",
+      "required": ["install", "uninstall"],
+      "properties": {
+        "install": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "version", "action"],
+            "properties": {
+              "name": { "type": "string" },
+              "version": { "type": "string" },
+              "action": { "const": "install" }
+            }
+          }
+        },
+        "uninstall": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "version", "action"],
+            "properties": {
+              "name": { "type": "string" },
+              "version": { "type": "string" },
+              "action": { "const": "uninstall" }
+            }
+          }
+        }
+      }
+    },
+    "conflicts": { "type": "array" },
+    "suggestions": { "type": "array", "items": { "type": "string" } },
+    "caveats": { "type": "array", "items": { "type": "string" } },
+    "resolution_error": { "type": "string" }
+  }
+}

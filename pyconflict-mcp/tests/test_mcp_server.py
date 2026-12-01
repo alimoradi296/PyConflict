@@ -13,6 +13,7 @@ async def test_list_tools_exposes_expected_operations():
 
     assert {tool.name for tool in listed} == {
         "check_package",
+        "check_before_install",
         "get_stable_version",
         "check_environment",
         "batch_check",
@@ -137,6 +138,7 @@ async def test_mcp_client_discovers_server_tools():
 
     assert {tool.name for tool in listed.tools} == {
         "check_package",
+        "check_before_install",
         "get_stable_version",
         "check_environment",
         "batch_check",

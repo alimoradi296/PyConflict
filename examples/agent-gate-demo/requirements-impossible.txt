@@ -1,0 +1,2 @@
+cryptography==3.4.8
+pyopenssl==23.0.0
