@@ -205,6 +205,8 @@ numpy==1.24.4 (filtered by Python version)
 
 [`examples/agent-gate-demo/`](examples/agent-gate-demo/) — broken `cryptography` pin + `run-demo.sh` for a ~20s terminal recording.
 
+Soft validation tracker (contributors): [`docs/phase-2-validation.md`](docs/phase-2-validation.md).
+
 ### For Cursor
 
 Copy [`.cursor/rules/pyconflict.mdc`](.cursor/rules/pyconflict.mdc) into your project. Rule: **no `pip`/`uv install` until `check-add` or MCP returns safe.**
