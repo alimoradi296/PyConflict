@@ -8,7 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
-from typing import List, Optional, Sequence
+from typing import Sequence
 
 from pyconflict.application.exceptions import RepositoryError
 from pyconflict.domain.entities import DryRunInstallResult, InstallPlan, PlanChange
@@ -21,7 +21,7 @@ class ResolverDryRunService(IResolverDryRunPort):
     """Adapter that delegates install simulation to ``uv`` or ``pip``."""
 
     def __init__(
-        self, python_executable: Optional[str] = None, timeout_seconds: float = 180.0
+        self, python_executable: str | None = None, timeout_seconds: float = 180.0
     ) -> None:
         self._python = python_executable or sys.executable
         self._timeout = timeout_seconds
@@ -104,8 +104,8 @@ def _uv_resolution_failed(output: str) -> bool:
 
 
 def _parse_uv_output(output: str) -> InstallPlan:
-    installs: List[PlanChange] = []
-    uninstalls: List[PlanChange] = []
+    installs: list[PlanChange] = []
+    uninstalls: list[PlanChange] = []
     for sign, name, version in _UV_CHANGE_RE.findall(output):
         change = PlanChange(name=name.strip(), version=version.strip(), action="")
         if sign == "+":
@@ -127,7 +127,7 @@ def _parse_pip_report(stdout: str, return_code: int) -> InstallPlan:
         data = json.loads(json_text)
     except json.JSONDecodeError:
         return InstallPlan()
-    installs: List[PlanChange] = []
+    installs: list[PlanChange] = []
     for item in data.get("install", []):
         metadata = item.get("metadata") or {}
         name = metadata.get("name")
