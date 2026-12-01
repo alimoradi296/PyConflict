@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pyconflict"
-version = "2.0.0"
+version = "2.1.0"
 description = "Python Dependency Conflict Checker - Check before you install"
 authors = [{name = "PyConflict Team"}]
 readme = "README.md"

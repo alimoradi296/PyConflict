@@ -8,9 +8,6 @@ from platformdirs import user_cache_dir
 from pyconflict.application.use_cases.check_add_package import CheckAddPackageUseCase
 from pyconflict.application.use_cases.check_environment import CheckEnvironmentUseCase
 from pyconflict.application.use_cases.get_latest_stable import GetLatestStableUseCase
-from pyconflict.domain.services.conflict_detector import ConflictDetector
-from pyconflict.domain.services.suggestion_generator import SuggestionGenerator
-from pyconflict.domain.services.version_resolver import VersionResolver
 from pyconflict.infrastructure.repositories.disk_cache_repository import (
     DiskCacheRepository,
 )
@@ -18,6 +15,7 @@ from pyconflict.infrastructure.repositories.pip_environment_repository import (
     PipEnvironmentRepository,
 )
 from pyconflict.infrastructure.repositories.pypi_repository import PyPIPackageRepository
+from pyconflict.infrastructure.resolver import ResolverDryRunService
 
 
 class Container:
@@ -56,29 +54,11 @@ class Container:
             self._instances["env_repo"] = PipEnvironmentRepository()
         return cast(PipEnvironmentRepository, self._instances["env_repo"])
 
-    # Domain Services
-
-    def version_resolver(self) -> VersionResolver:
-        """Get version resolver instance."""
-        if "version_resolver" not in self._instances:
-            self._instances["version_resolver"] = VersionResolver()
-        return cast(VersionResolver, self._instances["version_resolver"])
-
-    def conflict_detector(self) -> ConflictDetector:
-        """Get conflict detector instance."""
-        if "conflict_detector" not in self._instances:
-            self._instances["conflict_detector"] = ConflictDetector(
-                version_resolver=self.version_resolver()
-            )
-        return cast(ConflictDetector, self._instances["conflict_detector"])
-
-    def suggestion_generator(self) -> SuggestionGenerator:
-        """Get suggestion generator instance."""
-        if "suggestion_generator" not in self._instances:
-            self._instances["suggestion_generator"] = SuggestionGenerator(
-                version_resolver=self.version_resolver()
-            )
-        return cast(SuggestionGenerator, self._instances["suggestion_generator"])
+    def resolver_dry_run_service(self) -> ResolverDryRunService:
+        """Get resolver dry-run adapter."""
+        if "resolver_dry_run" not in self._instances:
+            self._instances["resolver_dry_run"] = ResolverDryRunService()
+        return cast(ResolverDryRunService, self._instances["resolver_dry_run"])
 
     # Use Cases
 
@@ -86,9 +66,7 @@ class Container:
         """Get check-add-package use case instance."""
         return CheckAddPackageUseCase(
             package_repo=self.package_repository(),
-            env_repo=self.environment_repository(),
-            conflict_detector=self.conflict_detector(),
-            suggestion_generator=self.suggestion_generator(),
+            resolver_dry_run=self.resolver_dry_run_service(),
         )
 
     def get_latest_stable_use_case(self) -> GetLatestStableUseCase:

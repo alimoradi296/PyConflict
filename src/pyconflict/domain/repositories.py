@@ -5,7 +5,7 @@ from typing import Dict, List, Optional
 
 from packaging.version import Version
 
-from pyconflict.domain.entities import InstalledDistribution, Package
+from pyconflict.domain.entities import DryRunInstallResult, InstalledDistribution, Package
 
 
 class IPackageRepository(ABC):
@@ -136,5 +136,24 @@ class IEnvironmentRepository(ABC):
 
         Returns:
             Platform string (e.g., 'linux', 'win32', 'darwin')
+        """
+        pass
+
+
+class IResolverDryRunPort(ABC):
+    """Port for full dependency resolution via ``uv`` or ``pip`` dry-run."""
+
+    @abstractmethod
+    def dry_run_install(self, requirement: str) -> DryRunInstallResult:
+        """Simulate installing one requirement into the active environment.
+
+        Args:
+            requirement: PEP 508 requirement (package name or name==version)
+
+        Returns:
+            Parsed resolver outcome including the install plan
+
+        Raises:
+            RepositoryError: If the resolver cannot be executed
         """
         pass

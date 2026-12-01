@@ -8,13 +8,15 @@
 
 **Python Dependency Conflict Checker - Check before you install**
 
-PyConflict checks Python package dependency constraints before installation. It supports
-PEP 508 environment markers, installed-environment audits, batch checks, and integrations
-for AI coding tools.
+PyConflict checks whether adding a package is **safe to install** before you change your
+environment. For `check-add`, it wraps the same full dependency resolution as
+`uv pip install --dry-run` (preferred) or `pip install --dry-run --report`, then returns
+a clear human summary and stable JSON for AI agents.
 
-It answers one question: **"Will adding this package conflict with versions already installed?"**
+It answers one question: **"Will adding this package break my environment?"**
 
-Unlike existing tools that detect conflicts *after* installation, PyConflict is **proactive** - it checks dependencies before making changes.
+Unlike `pip check` (after the fact) or shallow metadata-only checks, PyConflict uses a
+real resolver dry-run so transitive upgrades and uninstalls show up in the plan.
 
 ## Why PyConflict?
 
@@ -46,14 +48,14 @@ $ pyconflict check-add django==3.2
 - ✅ **Editor integrations** - Cursor instructions, an MCP server, and a VS Code extension
 - ✅ **PEP 508 markers** - Ignore requirements that do not apply to the selected Python and platform
 - ✅ **Cached PyPI metadata** - Reuse package data between checks
-- ✅ **Direct dependencies** - Checks package's immediate dependencies against installed versions
+- ✅ **Full resolver dry-run** - Same resolution behavior as `uv`/`pip` install simulation
 - ✅ **Latest stable version** - Find the newest non-prerelease version
 - ✅ **Clean Architecture** - Maintainable, testable, extensible codebase
 - ✅ **Tests** - Unit and integration test suites are included
 
 ### Current limits
-- `check-add` checks direct dependencies. It does not resolve transitive dependencies.
-- Optional extras such as `package[security]` are not included.
+- `check-add` simulates installing one requirement (name or `==` pin); extras like `pkg[security]` are not yet supported.
+- Install `uv` on your PATH for faster resolution; `pip` is used automatically when `uv` is missing.
 - `batch-check` accepts package names and exact `==` pins only.
 - Private package indexes are not supported.
 
@@ -147,47 +149,31 @@ pyconflict check-add <package> [OPTIONS]
 **Examples:**
 
 ```bash
-# Safe to add
+# Safe to add (full uv/pip dry-run)
 $ pyconflict check-add fastapi
-✓ Safe to add fastapi==0.104.1
+✓ Safe to add fastapi==0.115.0
+Would install:
+  + fastapi==0.115.0
+  + starlette==...
+Resolver: uv
 
-# Conflict detected
-$ pyconflict check-add django==3.2
-✗ Cannot add django==3.2
+# Resolution failed
+$ pyconflict check-add pyopenssl==23.0.0
+✗ Cannot add pyopenssl==23.0.0
+Resolution failed:
+  • Because pyopenssl==23.0.0 depends on cryptography>=38.0.0,<40 ...
 
-Conflicts detected:
-  • asgiref
-    Required: <4,>=3.3.2
-    Installed: 3.2.0
-
-Suggestions:
-  → Upgrade 'asgiref' from 3.2.0 to satisfy django's requirement (<4,>=3.3.2)
-
-# JSON output
-$ pyconflict check-add django==3.2 --json
+# JSON output (for agents — see docs/check-add-response.schema.json)
+$ pyconflict check-add idna --json
 {
-  "status": "conflict",
-  "exit_code": 1,
-  "package": {
-    "name": "django",
-    "version": "3.2.0"
-  },
-  "conflicts": [
-    {
-      "dependency": "asgiref",
-      "required": "<4,>=3.3.2",
-      "installed": "3.2.0",
-      "required_by": "django==3.2.0",
-      "severity": "error"
-    }
-  ],
-  "suggestions": [
-    "Upgrade 'asgiref' from 3.2.0 to satisfy django's requirement (<4,>=3.3.2)"
-  ],
-  "caveats": [
-    "Only direct dependencies checked (not transitive)",
-    "Optional extras not included"
-  ]
+  "status": "safe",
+  "exit_code": 0,
+  "package": { "name": "idna", "version": "3.20" },
+  "resolver": "uv",
+  "plan": { "install": [...], "uninstall": [] },
+  "conflicts": [],
+  "suggestions": [],
+  "caveats": []
 }
 ```
 
@@ -215,30 +201,23 @@ numpy==1.24.4 (filtered by Python version)
 
 ## AI Assistant Integration
 
-### For Claude Code
+### Quick demo
 
-PyConflict is designed to be called by AI coding assistants:
-
-```bash
-# Claude internally runs:
-result=$(pyconflict check-add tensorflow --json)
-exit_code=$?
-
-if [ $exit_code -eq 0 ]; then
-    echo "tensorflow==2.15.0" >> requirements.txt
-else
-    # Show conflict to user
-    echo "Cannot add tensorflow: conflicts detected"
-fi
-```
+[`examples/agent-gate-demo/`](examples/agent-gate-demo/) — broken `cryptography` pin + `run-demo.sh` for a ~20s terminal recording.
 
 ### For Cursor
 
-Add to `.cursor/rules`:
-```
-Before adding Python packages:
-1. Run: pyconflict check-add <package> --json
-2. Only proceed if exit_code == 0
+Copy [`.cursor/rules/pyconflict.mdc`](.cursor/rules/pyconflict.mdc) into your project. Rule: **no `pip`/`uv install` until `check-add` or MCP returns safe.**
+
+### For Claude Code
+
+1. Install the MCP server: [`pyconflict-mcp/docs/claude-code-setup.md`](pyconflict-mcp/docs/claude-code-setup.md)
+2. Paste [`claude-integration/CLAUDE.md.snippet`](claude-integration/CLAUDE.md.snippet) into your project `CLAUDE.md`
+3. Prefer MCP tool **`check_before_install`** (same as `check_package`, resolver-aware JSON)
+
+```bash
+pyconflict check-add <package> --json
+# exit 0 = safe; exit 1 = conflict (read resolution_error + plan)
 ```
 
 ## Architecture
@@ -257,16 +236,15 @@ PyConflict follows **Clean Architecture** principles:
 └──────────┬──────────┘
            │
 ┌──────────▼──────────┐
-│  Domain Services    │  ← Domain Layer
-│ • ConflictDetector  │
-│ • VersionResolver   │
+│  Domain + Use Cases │
+│ • CheckAddPackage     │
 └──────────┬──────────┘
            │
 ┌──────────▼──────────┐
 │  Infrastructure     │  ← Infrastructure Layer
+│ • Resolver dry-run  │  (uv / pip)
 │ • PyPI Repository   │
 │ • Disk Cache        │
-│ • Pip Environment   │
 └─────────────────────┘
 ```
 

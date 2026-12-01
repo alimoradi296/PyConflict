@@ -1,0 +1,11 @@
+## Python dependencies (PyConflict)
+
+Before you run `pip install`, `uv pip install`, or edit `requirements.txt` / `pyproject.toml` dependencies:
+
+1. Run `pyconflict check-add <package> --json` (or MCP tool `check_before_install`).
+2. Proceed only when `status` is `safe` and exit code is `0`.
+3. On `conflict`, show `resolution_error` and `plan` to the user; do not install.
+
+Install `uv` when possible; PyConflict uses the same dry-run as `uv pip install --dry-run` or `pip install --dry-run --report`.
+
+Setup: see `pyconflict-mcp/docs/claude-code-setup.md` and `examples/agent-gate-demo/README.md`.

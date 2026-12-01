@@ -2,6 +2,22 @@
 
 This file records changes confirmed in the repository and release index.
 
+## [2.1.0] - Unreleased
+
+### Added
+- `check-add` uses a full resolver dry-run via `uv pip install --dry-run` (preferred) or `pip install --dry-run --report`.
+- JSON output fields `resolver`, `plan`, and `resolution_error`; schema at `docs/check-add-response.schema.json`.
+- MCP tool `check_before_install` (alias for package check with resolver-aware JSON).
+- Cursor rule template `.cursor/rules/pyconflict.mdc` and demo `examples/agent-gate-demo/`.
+- Claude Code instructions snippet in `claude-integration/CLAUDE.md.snippet`.
+
+### Changed
+- `check-add` no longer relies on direct-dependency metadata alone; safe/conflict follows the resolver.
+- README positions PyConflict as a wrapper around `uv`/`pip` resolve, not a custom solver.
+
+### Fixed
+- `uv` dry-run plan parsing reads install lines from stderr (uv writes plans there).
+
 ## [2.0.0] - 2026-11-23
 
 ### Added

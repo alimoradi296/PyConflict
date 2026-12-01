@@ -20,9 +20,6 @@ from pyconflict.application.use_cases.get_latest_stable import (
     GetLatestStableRequest,
     GetLatestStableUseCase,
 )
-from pyconflict.domain.services.conflict_detector import ConflictDetector
-from pyconflict.domain.services.suggestion_generator import SuggestionGenerator
-from pyconflict.domain.services.version_resolver import VersionResolver
 from pyconflict.infrastructure.repositories.disk_cache_repository import (
     DiskCacheRepository,
 )
@@ -30,6 +27,7 @@ from pyconflict.infrastructure.repositories.pip_environment_repository import (
     PipEnvironmentRepository,
 )
 from pyconflict.infrastructure.repositories.pypi_repository import PyPIPackageRepository
+from pyconflict.infrastructure.resolver import ResolverDryRunService
 
 
 @pytest.fixture
@@ -53,15 +51,9 @@ def env_repository():
 @pytest.fixture
 def check_add_use_case(pypi_repository, env_repository):
     """Create CheckAddPackage use case with real dependencies."""
-    conflict_detector = ConflictDetector()
-    version_resolver = VersionResolver()
-    suggestion_generator = SuggestionGenerator(version_resolver)
-
     return CheckAddPackageUseCase(
         package_repo=pypi_repository,
-        env_repo=env_repository,
-        conflict_detector=conflict_detector,
-        suggestion_generator=suggestion_generator,
+        resolver_dry_run=ResolverDryRunService(),
     )
 
 

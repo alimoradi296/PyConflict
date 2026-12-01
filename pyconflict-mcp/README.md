@@ -8,7 +8,8 @@ MCP (Model Context Protocol) is a protocol that allows AI assistants like Claude
 
 ## Features
 
-- **check_package**: Check if adding a package will cause conflicts
+- **check_before_install**: Recommended gate before any `pip`/`uv` install (full resolver dry-run)
+- **check_package**: Same check under the original tool name
 - **get_stable_version**: Get the latest stable version of a package
 - **check_environment**: Check current environment for conflicts
 - **batch_check**: Check multiple packages at once

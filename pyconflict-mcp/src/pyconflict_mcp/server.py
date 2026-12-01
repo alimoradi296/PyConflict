@@ -24,6 +24,12 @@ async def check_package(package: str, version: Optional[str] = None) -> dict[str
     return await tools.check_package(request)
 
 
+@server.tool(name="check_before_install")
+async def check_before_install(package: str, version: Optional[str] = None) -> dict[str, Any]:
+    """Agent gate: run a full uv/pip dry-run before any install or requirements change."""
+    return await check_package(package=package, version=version)
+
+
 @server.tool(name="get_stable_version")
 async def get_stable_version(package: str, python_version: Optional[str] = None) -> dict[str, Any]:
     """Find the latest stable version compatible with an optional Python version."""

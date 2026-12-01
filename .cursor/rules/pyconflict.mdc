@@ -1,0 +1,16 @@
+---
+description: Run PyConflict before pip/uv installs or dependency edits
+globs: **/requirements*.txt, **/pyproject.toml, **/Pipfile
+alwaysApply: false
+---
+
+# Python install safety gate
+
+Do **not** run `pip install`, `uv pip install`, or edit dependency files until PyConflict reports safe.
+
+1. Call MCP tool `check_before_install` (or run `pyconflict check-add <pkg> --json`).
+2. If `status` is `safe` (exit code 0), proceed with the install or file edit.
+3. If `status` is `conflict` (exit code 1), show `resolution_error` and the resolver `plan` to the user. Do not install.
+4. Prefer installing `uv` on the host for faster dry-run checks; PyConflict falls back to `pip` automatically.
+
+`check-add` uses the same full dependency resolution as `uv pip install --dry-run` / `pip install --dry-run --report`, not a custom solver.

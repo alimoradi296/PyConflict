@@ -98,10 +98,14 @@ async def check_package(input_data: CheckPackageInput) -> Dict[str, Any]:
     # Transform to MCP-friendly format
     return {
         "safe": result.get("exit_code") == 0,
+        "status": result.get("status"),
+        "resolver": result.get("resolver"),
+        "plan": result.get("plan", {"install": [], "uninstall": []}),
         "package": result.get("package", {}),
         "conflicts": result.get("conflicts", []),
         "suggestions": result.get("suggestions", []),
         "caveats": result.get("caveats", []),
+        "resolution_error": result.get("resolution_error"),
         "error": result.get("error"),
     }
 
