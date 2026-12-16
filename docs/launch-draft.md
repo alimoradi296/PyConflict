@@ -1,4 +1,6 @@
-# Launch draft (Phase 3) — do not post until Phase 2 done
+# Launch draft (Phase 3)
+
+Public post may already be live — keep this as the canonical copy for replies / cross-posts.
 
 ## HN title (show)
 

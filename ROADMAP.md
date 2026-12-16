@@ -176,6 +176,9 @@ A green CI run alone is not a release.
 
 ## What is next (do this now)
 
-**Start Phase 2:** soft validation with 10 Cursor/Claude users; track install → first check → drop-off.
+**Phase 3 is in flight** (public post shipped). Convert traffic: keep README / FAQ aligned
+with resolver dry-run truth, answer issues within 24h, collect friction in
+`docs/phase-2-validation.md` when outsiders actually try.
 
-**Release 2.1.0** when CI is green: tag, run release gate in ROADMAP, publish to PyPI.
+**Do not** expand into extras / private indexes / VS Code polish until launch feedback
+asks for it.

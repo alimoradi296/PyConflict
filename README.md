@@ -2,430 +2,150 @@
 
 [![CI](https://github.com/alimoradi296/PyConflict/workflows/CI/badge.svg)](https://github.com/alimoradi296/PyConflict/actions)
 [![PyPI version](https://img.shields.io/pypi/v/pyconflict.svg)](https://pypi.org/project/pyconflict/)
-[![codecov](https://codecov.io/gh/alimoradi296/PyConflict/branch/main/graph/badge.svg)](https://codecov.io/gh/alimoradi296/PyConflict)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 
-**Python Dependency Conflict Checker - Check before you install**
+**Check before you install — so AI agents (and you) stop breaking the venv.**
 
-PyConflict checks whether adding a package is **safe to install** before you change your
-environment. For `check-add`, it wraps the same full dependency resolution as
-`uv pip install --dry-run` (preferred) or `pip install --dry-run --report`, then returns
-a clear human summary and stable JSON for AI agents.
+`check-add` wraps the same full dependency resolution as `uv pip install --dry-run`
+(preferred) or `pip install --dry-run --report`, then returns a clear human summary
+and stable JSON agents can gate on.
 
-It answers one question: **"Will adding this package break my environment?"**
+One question: **Will adding this package break or rewrite my environment?**
 
-Unlike `pip check` (after the fact) or shallow metadata-only checks, PyConflict uses a
-real resolver dry-run so transitive upgrades and uninstalls show up in the plan.
-
-## Why PyConflict?
-
-**The Problem:**
 ```bash
-# requirements.txt pins django==3.2 and asgiref==3.2.0
-$ python -m pip install -r requirements.txt
-ERROR: django==3.2 requires asgiref>=3.3.2,<4, but asgiref==3.2.0 is pinned
+pip install pyconflict
+pyconflict check-add pyopenssl==23.0.0
 ```
 
-**The Solution:**
+## Why not just run `uv` / `pip` dry-run?
+
+You can. PyConflict is the thin gate around that resolve:
+
+| | Raw `uv`/`pip` dry-run | PyConflict |
+|---|---|---|
+| Full resolve | Yes | Same resolve |
+| Human summary + plan / caveats | Noisy logs | Clear `Would install` / `Caveats` |
+| Stable JSON + exit codes for agents | Parse stderr yourself | `0` safe, `1` conflict |
+| Cursor / Claude “don’t install until safe” | DIY | Copy-paste rule + MCP tool |
+
+It is **not** a new solver. If the resolver would upgrade, downgrade, or uninstall
+something, you see that *before* anything changes.
+
+## Try it (30 seconds)
+
 ```bash
-$ pyconflict check-add django==3.2
-✗ Cannot add django==3.2
+pip install pyconflict
+# Prefer faster checks:
+#   curl -LsSf https://astral.sh/uv/install.sh | sh
 
-  Conflicts detected:
-    • asgiref
-      Required: <4,>=3.3.2
-      Installed: 3.2.0
-
-  Suggestions:
-    → Upgrade 'asgiref' from 3.2.0 to satisfy django's requirement (<4,>=3.3.2)
+pyconflict check-add requests          # safe add
+pyconflict check-add requests --json   # agent output
 ```
 
-## Features
+**Demo agents care about** — env has `cryptography==44`, you ask to add old `pyopenssl`:
 
-- ✅ **Proactive conflict detection** - Check dependency constraints before installing
-- ✅ **AI-assistant friendly** - JSON output for Claude Code, Cursor, Copilot
-- ✅ **Editor integrations** - Cursor instructions, an MCP server, and a VS Code extension
-- ✅ **PEP 508 markers** - Ignore requirements that do not apply to the selected Python and platform
-- ✅ **Cached PyPI metadata** - Reuse package data between checks
-- ✅ **Full resolver dry-run** - Same resolution behavior as `uv`/`pip` install simulation
-- ✅ **Latest stable version** - Find the newest non-prerelease version
-- ✅ **Clean Architecture** - Maintainable, testable, extensible codebase
-- ✅ **Tests** - Unit and integration test suites are included
-
-### Current limits
-- `check-add` simulates installing one requirement (name or `==` pin); extras like `pkg[security]` are not yet supported.
-- Install `uv` on your PATH for faster resolution; `pip` is used automatically when `uv` is missing.
-- `batch-check` accepts package names and exact `==` pins only.
-- Private package indexes are not supported.
-
-## Installation
-
-### From PyPI
-
-```bash
-python -m pip install pyconflict
-```
-
-### Development install
-
-```bash
-python -m pip install -e ".[dev]"
-```
-
-### Verify Installation
-
-```bash
-pyconflict --help
-```
-
-## Quick Start
-
-### Check if a package is safe to add
-
-```bash
-# Check latest version
-$ pyconflict check-add tensorflow
-
-# Check specific version
-$ pyconflict check-add django==3.2
-
-# JSON output (for AI tools)
-$ pyconflict check-add requests --json
-```
-
-### Get latest stable version
-
-```bash
-# Latest version
-$ pyconflict stable pandas
-
-# Filter by Python version
-$ pyconflict stable numpy --python-version 3.8
-```
-
-### Check the installed environment and multiple package candidates
-
-```bash
-pyconflict check-env --json
-pyconflict batch-check -p django -p "requests==2.31.0" --json
-```
-
-`batch-check` accepts package names or exact `==` pins. It rejects version ranges,
-extras, and environment markers.
-
-### Optional team baseline check
-
-From the repository checkout, install Redis support with
-`python -m pip install ".[team]"`, then configure
-`PYCONFLICT_WORKSPACE_ID` and `PYCONFLICT_REDIS_URL`. Compare the current
-environment with a saved baseline by running `pyconflict team-check`. To
-explicitly save the current package names and versions as the shared baseline,
-run `pyconflict team-check --set-standard`. Saving sends those names and
-versions to the configured Redis service; a normal check only reads the
-baseline.
-
-## Usage
-
-### Command: `check-add`
-
-Check if adding a package will cause conflicts with your current environment.
-
-```bash
-pyconflict check-add <package> [OPTIONS]
-```
-
-**Options:**
-- `--version TEXT` - Specific version to check
-- `--json` - Output in JSON format
-
-**Exit codes:**
-- `0` - Safe to add, no conflicts
-- `1` - Conflict detected
-- `2` - Package not found
-- `4` - Repository error
-- `5` - Unexpected error
-
-**Examples:**
-
-```bash
-# Safe to add (full uv/pip dry-run)
-$ pyconflict check-add fastapi
-✓ Safe to add fastapi==0.115.0
-Would install:
-  + fastapi==0.115.0
-  + starlette==...
-Resolver: uv
-
-# Resolution failed
+```text
 $ pyconflict check-add pyopenssl==23.0.0
-✗ Cannot add pyopenssl==23.0.0
-Resolution failed:
-  • Because pyopenssl==23.0.0 depends on cryptography>=38.0.0,<40 ...
+✓ Safe to add pyOpenSSL==23.0.0
 
-# JSON output (for agents — see docs/check-add-response.schema.json)
-$ pyconflict check-add idna --json
-{
-  "status": "safe",
-  "exit_code": 0,
-  "package": { "name": "idna", "version": "3.20" },
-  "resolver": "uv",
-  "plan": { "install": [...], "uninstall": [] },
-  "conflicts": [],
-  "suggestions": [],
-  "caveats": []
-}
+Would install:
+  + cryptography==39.0.2
+  + pyopenssl==23.0.0
+
+Caveats:
+  ℹ Resolver would uninstall: cryptography==44.0.0
+  ℹ Resolver would install 2 packages (including 1 dependencies)
+
+Resolver: uv
 ```
 
-### Command: `stable`
+Install would “succeed” and silently downgrade cryptography. An agent that only
+runs `pip install` never warns you. PyConflict surfaces the plan first.
 
-Get the latest stable (non-prerelease) version of a package.
+Reproducible script: [`examples/agent-gate-demo/`](examples/agent-gate-demo/) (`./run-demo.sh`).
 
-```bash
-pyconflict stable <package> [OPTIONS]
-```
+## Use it with AI coding tools
 
-**Options:**
-- `--python-version TEXT` - Filter by Python version compatibility
-- `--json` - Output in JSON format
+### Cursor
 
-**Examples:**
+Copy [`.cursor/rules/pyconflict.mdc`](.cursor/rules/pyconflict.mdc) into your project.
 
-```bash
-$ pyconflict stable pandas
-pandas==2.1.4
+Rule: **no `pip` / `uv` install until `check-add` or MCP returns safe.**
 
-$ pyconflict stable numpy --python-version 3.8
-numpy==1.24.4 (filtered by Python version)
-```
-
-## AI Assistant Integration
-
-### Quick demo
-
-[`examples/agent-gate-demo/`](examples/agent-gate-demo/) — broken `cryptography` pin + `run-demo.sh` for a ~20s terminal recording.
-
-Soft validation tracker (contributors): [`docs/phase-2-validation.md`](docs/phase-2-validation.md).
-
-### For Cursor
-
-Copy [`.cursor/rules/pyconflict.mdc`](.cursor/rules/pyconflict.mdc) into your project. Rule: **no `pip`/`uv install` until `check-add` or MCP returns safe.**
-
-### For Claude Code
+### Claude Code (MCP)
 
 1. Install the MCP server: [`pyconflict-mcp/docs/claude-code-setup.md`](pyconflict-mcp/docs/claude-code-setup.md)
 2. Paste [`claude-integration/CLAUDE.md.snippet`](claude-integration/CLAUDE.md.snippet) into your project `CLAUDE.md`
-3. Prefer MCP tool **`check_before_install`** (same as `check_package`, resolver-aware JSON)
+3. Prefer MCP tool **`check_before_install`**
 
 ```bash
 pyconflict check-add <package> --json
-# exit 0 = safe; exit 1 = conflict (read resolution_error + plan)
+# exit 0 = safe (read plan + caveats)
+# exit 1 = conflict (read resolution_error)
 ```
 
-## Architecture
+JSON schema: [`docs/check-add-response.schema.json`](docs/check-add-response.schema.json).
 
-PyConflict follows **Clean Architecture** principles:
-
-```
-┌─────────────────────┐
-│   CLI (Typer)       │  ← Presentation Layer
-└──────────┬──────────┘
-           │
-┌──────────▼──────────┐
-│   Use Cases         │  ← Application Layer
-│ • CheckAddPackage   │
-│ • GetLatestStable   │
-└──────────┬──────────┘
-           │
-┌──────────▼──────────┐
-│  Domain + Use Cases │
-│ • CheckAddPackage     │
-└──────────┬──────────┘
-           │
-┌──────────▼──────────┐
-│  Infrastructure     │  ← Infrastructure Layer
-│ • Resolver dry-run  │  (uv / pip)
-│ • PyPI Repository   │
-│ • Disk Cache        │
-└─────────────────────┘
-```
-
-**Key benefits:**
-- **Testable**: Domain logic has zero external dependencies
-- **Swappable**: Can replace PyPI with private registry without touching business logic
-- **Maintainable**: Clear boundaries prevent spaghetti code
-
-## Performance
-
-PyConflict is designed for speed:
-
-- **Cached requests**: < 2 seconds
-- **Uncached requests**: < 10 seconds
-- **Stable version lookup**: < 5 seconds
-- **Parallel requests**: Supports concurrent package checks
-
-The timings above are targets and have not been verified for this checkout.
-
-## Development
-
-### Setup
+## Commands
 
 ```bash
-# Clone the repository
-git clone https://github.com/alimoradi296/PyConflict.git
-cd PyConflict
-
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # or venv\Scripts\activate on Windows
-
-# Install in development mode
-pip install -e ".[dev]"
+pyconflict check-add <package>           # latest, or name==version
+pyconflict check-add django==3.2 --json
+pyconflict stable pandas                 # latest non-prerelease
+pyconflict stable numpy --python-version 3.8
+pyconflict check-env --json              # installed env health
+pyconflict batch-check -p django -p "requests==2.31.0" --json
 ```
 
-### Running Tests
+**`check-add` exit codes:** `0` safe · `1` conflict · `2` not found · `4` repo error · `5` unexpected
 
-```bash
-# Run all tests
-pytest
+### Optional team baseline
 
-# Run with coverage
-pytest --cov=pyconflict --cov-report=html
+Needs Redis: `pip install ".[team]"`, then `PYCONFLICT_WORKSPACE_ID` +
+`PYCONFLICT_REDIS_URL`. Compare with `pyconflict team-check`; save with
+`pyconflict team-check --set-standard`.
 
-# Run only unit tests (fast)
-pytest tests/unit -v
+## Current limits
 
-# Run integration tests (requires network)
-pytest tests/integration -v -m integration
-
-# Run specific test
-pytest tests/unit/domain/test_version_resolver.py
-```
-
-### Code Quality
-
-```bash
-# Format code
-black src tests
-
-# Lint
-ruff check src tests
-
-# Type check
-mypy src
-
-# Run all checks (CI simulation)
-black --check src tests && ruff check src tests && mypy src && pytest
-```
-
-## Limitations
-
-PyConflict checks direct dependencies for `check-add` and installed distribution
-requirements for `check-env`:
-
-- ⚠️ **Direct dependencies only** - Transitive dependencies are not checked
-- ⚠️ **Extras not checked** - `package[security]` extras are not included
-- ⚠️ **Public PyPI only** - Private registries are not supported
-- ⚠️ **Suggestions only** - No automatic fixes (by design - user decides)
-
-**Accuracy is not measured.** The tool checks direct dependency constraints against
-the current environment. It does not resolve the full dependency graph.
-
-PyConflict does not report a confidence percentage. Its checks cover documented inputs;
-they are not a guarantee that an installation will succeed.
-
-See [Roadmap](ROADMAP.md) for current priorities.
-
-## Roadmap
-
-### Current implementation
-- ✅ Direct dependency conflict detection
-- ✅ PEP 508 environment marker evaluation
-- ✅ Installed environment check
-- ✅ Batch package checks
-- ✅ Latest stable version lookup
-- ✅ CLI with JSON output
-- ✅ Redis-backed team baseline (explicit opt-in when saving)
-- ✅ MCP server and VS Code extension source package
-- ✅ Cursor setup instructions
-
-### Planned
-- Transitive dependency analysis with explicit graph and cycle handling
-- Extras handling (`package[extra]`)
-- Real-service acceptance checks for MCP stdio, Redis, and the VS Code host
-- Private index support after credential and configuration behavior is designed
-
-See [ROADMAP.md](ROADMAP.md) for current project priorities.
+- One requirement per `check-add` (name or `==` pin). Extras like `pkg[security]` are not supported yet.
+- `batch-check` accepts names and exact `==` pins only (no ranges / markers).
+- Public PyPI only — no private indexes yet.
+- Install `uv` on PATH for faster checks; `pip` is used automatically when `uv` is missing.
+- Build/compile failures are outside the metadata resolve (same as raw dry-run).
 
 ## FAQ
 
-**Q: How is this different from `pip check`?**
-A: `pip check` is reactive - it checks for conflicts after installation. PyConflict is proactive - it checks before you install.
+**How is this different from `pip check`?**  
+`pip check` runs after install. PyConflict runs a dry-run resolve *before* you change the env.
 
-**Q: Does it work with private PyPI repositories?**
-A: No. PyConflict currently reads package metadata from public PyPI.
+**Does it check transitive deps?**  
+Yes for `check-add` — same full resolve as `uv`/`pip` dry-run, not direct-metadata-only.
 
-**Q: Can it automatically fix conflicts?**
-A: No. PyConflict provides suggestions, but you decide what to do. Automatic fixes are too risky.
+**Can it auto-fix conflicts?**  
+No. It reports the plan and suggestions; you (or the agent) decide.
 
-**Q: How accurate is it?**
-A: We have not measured accuracy. `check-add` checks direct dependencies and evaluates their environment markers. It does not check transitive dependencies or optional extras.
+**Does it replace Poetry / pip-tools / uv?**  
+No. It is a safety gate beside your installer, especially useful when an agent proposes packages.
 
-**Q: Does it replace poetry/pip-tools?**
-A: No. PyConflict is a checker, not a package manager or lock file tool. Use it alongside your existing tools.
+**Private PyPI?**  
+Not yet.
 
-## Contributing
+## Development
 
-Contributions are welcome! We need help with:
+```bash
+git clone https://github.com/alimoradi296/PyConflict.git
+cd PyConflict
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+pytest tests/unit
+black --check src tests && ruff check src tests && mypy src
+```
 
-- 🐛 Bug reports and fixes
-- ✨ Feature implementations
-- 📝 Documentation improvements
-- 🧪 Test coverage expansion
-- 🌍 Translations (future)
-
-Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
-
-### Development Workflow
-
-1. Fork and clone the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Make your changes with tests
-4. Ensure all tests pass (`pytest`)
-5. Ensure code quality (`black`, `ruff`, `mypy`)
-6. Commit with conventional commits (`feat:`, `fix:`, etc.)
-7. Push and create a Pull Request
-
-## Community
-
-- 🐛 **Report bugs or request features**: [GitHub Issues](https://github.com/alimoradi296/PyConflict/issues)
-- 💬 **Ask questions**: Open a GitHub issue and describe what you are trying to do.
-- 🤝 **Contribute**: See [CONTRIBUTING.md](CONTRIBUTING.md)
-
-## License
-
-MIT License - see [LICENSE](LICENSE) for details.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [ROADMAP.md](ROADMAP.md). Architecture notes live under `src/pyconflict/` (clean layering: domain → application → infrastructure → CLI).
 
 ## Links
 
-- **GitHub**: https://github.com/alimoradi296/PyConflict
-- **Documentation**: [README](https://github.com/alimoradi296/PyConflict#readme)
-- **Issues**: https://github.com/alimoradi296/PyConflict/issues
+- **PyPI**: https://pypi.org/project/pyconflict/
 - **Changelog**: [CHANGELOG.md](CHANGELOG.md)
-
-## Star History
-
-If PyConflict saves you time, please give it a star on GitHub!
-
-[![Star History Chart](https://api.star-history.com/svg?repos=alimoradi296/PyConflict&type=Date)](https://star-history.com/#alimoradi296/PyConflict&Date)
-
-## Credits
-
-Built with:
-- [Typer](https://typer.tiangolo.com/) - CLI framework
-- [Rich](https://rich.readthedocs.io/) - Terminal formatting
-- [Packaging](https://packaging.pypa.io/) - Version parsing (PEP 440, PEP 508)
-
----
-
-**Made with ❤️ for Python developers and AI coding assistants**
+- **Issues**: https://github.com/alimoradi296/PyConflict/issues
+- **License**: [MIT](LICENSE)
